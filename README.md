@@ -29,6 +29,7 @@ For a detailed breakdown of agents, skills, and workflows, see `ARCHITECTURE.md`
 
 Workflows are invoked directly from Cursor's chat using slash commands:
 
+Default workflows:
 - `/brainstorm` – discovery and ideation.
 - `/create` – scaffold or extend features.
 - `/debug` – structured debugging flow.
@@ -40,6 +41,11 @@ Workflows are invoked directly from Cursor's chat using slash commands:
 - `/status` – project status and health.
 - `/test` – testing strategies and coverage support.
 - `/ui-ux-pro-max` – advanced UI/UX and visual design support.
+
+OpenSpec workflows:
+- `/openspec-proposal` – draft a change proposal using OpenSpec.
+- `/openspec-apply` – apply a change proposal using OpenSpec.
+- `/openspec-archive` – archive a change proposal using OpenSpec.
 
 See the files in `workflows/` for the exact behavior of each command.
 
