@@ -141,6 +141,53 @@ GET /api/v1/users?status=active&role=admin&sort=-createdAt,name&limit=20
 # Limit: 20 results
 ```
 
+### Implementation Examples
+
+**ASP.NET Core Minimal APIs (.NET/C#):**
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+app.MapGet("/api/v1/users/{id}", async (string id, IUserService userService) =>
+{
+    var user = await userService.GetByIdAsync(id);
+    return user is null ? Results.NotFound() : Results.Ok(user);
+})
+.Produces<User>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapPost("/api/v1/users", async (CreateUserRequest request, IUserService userService) =>
+{
+    var user = await userService.CreateAsync(request);
+    return Results.Created($"/api/v1/users/{user.Id}", user);
+})
+.Produces<User>(StatusCodes.Status201Created)
+.ProducesValidationProblem();
+
+app.MapGet("/api/v1/users", async (
+    int page = 1,
+    int limit = 50,
+    string? status = null,
+    IUserService userService = null!) =>
+{
+    var result = await userService.GetAllAsync(page, limit, status);
+    return Results.Ok(new
+    {
+        data = result.Items,
+        pagination = new
+        {
+            page,
+            limit,
+            total = result.Total,
+            totalPages = (int)Math.Ceiling(result.Total / (double)limit)
+        }
+    });
+})
+.Produces<PagedResult<User>>(StatusCodes.Status200OK);
+
+app.Run();
+```
+
 ### API Versioning Strategies
 
 **URL Versioning (Most Common):**
@@ -299,6 +346,52 @@ export class UserResolver {
 }
 ```
 
+### Resolvers (.NET/C# with Hot Chocolate)
+
+```csharp
+[ExtendObjectType("Query")]
+public class UserQuery
+{
+    public async Task<User?> GetUser(
+        string id,
+        [Service] IUserService userService)
+    {
+        return await userService.GetByIdAsync(id);
+    }
+
+    public async Task<List<User>> GetUsers(
+        int limit = 50,
+        int offset = 0,
+        [Service] IUserService userService)
+    {
+        return await userService.GetAllAsync(limit, offset);
+    }
+}
+
+[ExtendObjectType("Mutation")]
+public class UserMutation
+{
+    public async Task<User> CreateUser(
+        CreateUserInput input,
+        [Service] IUserService userService)
+    {
+        return await userService.CreateAsync(input);
+    }
+}
+
+[ExtendObjectType("User")]
+public class UserExtensions
+{
+    // Field resolver - lazy load posts
+    public async Task<List<Post>> GetPosts(
+        [Parent] User user,
+        [Service] IPostService postService)
+    {
+        return await postService.GetByAuthorIdAsync(user.Id);
+    }
+}
+```
+
 ### GraphQL Best Practices
 
 1. **Avoid N+1 Problem** - Use DataLoader
@@ -407,6 +500,84 @@ server.bindAsync(
   grpc.ServerCredentials.createInsecure(),
   () => server.start()
 );
+```
+
+### Implementation (.NET/C#)
+
+```csharp
+// UserService.cs - gRPC service implementation
+public class UserService : User.UserBase
+{
+    private readonly IUserRepository _userRepository;
+
+    public UserService(IUserRepository userRepository)
+    {
+        _userRepository = userRepository;
+    }
+
+    public override async Task<User> GetUser(GetUserRequest request, ServerCallContext context)
+    {
+        var user = await _userRepository.GetByIdAsync(request.Id);
+        if (user == null)
+        {
+            throw new RpcException(new Status(StatusCode.NotFound, "User not found"));
+        }
+        return MapToProtoUser(user);
+    }
+
+    public override async Task<ListUsersResponse> ListUsers(
+        ListUsersRequest request,
+        ServerCallContext context)
+    {
+        var users = await _userRepository.GetAllAsync(request.Limit, request.Offset);
+        return new ListUsersResponse
+        {
+            Users = { users.Select(MapToProtoUser) },
+            Total = await _userRepository.GetCountAsync()
+        };
+    }
+
+    public override async Task<User> CreateUser(
+        CreateUserRequest request,
+        ServerCallContext context)
+    {
+        var user = await _userRepository.CreateAsync(new DomainUser
+        {
+            Email = request.Email,
+            Name = request.Name,
+            Password = request.Password
+        });
+        return MapToProtoUser(user);
+    }
+
+    public override async Task StreamUsers(
+        StreamUsersRequest request,
+        IServerStreamWriter<User> responseStream,
+        ServerCallContext context)
+    {
+        var users = await _userRepository.GetAllAsync();
+        foreach (var user in users)
+        {
+            await responseStream.WriteAsync(MapToProtoUser(user));
+        }
+    }
+
+    private static User MapToProtoUser(DomainUser domainUser) => new()
+    {
+        Id = domainUser.Id,
+        Email = domainUser.Email,
+        Name = domainUser.Name,
+        CreatedAt = domainUser.CreatedAt.ToUnixTimeSeconds()
+    };
+}
+
+// Program.cs - Server setup
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddGrpc();
+var app = builder.Build();
+
+app.MapGrpcService<UserService>();
+app.Run();
 ```
 
 ### gRPC Benefits

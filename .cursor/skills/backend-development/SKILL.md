@@ -1,6 +1,6 @@
 ---
 name: backend-development
-description: Build robust backend systems with modern technologies (Node.js, Python, Go, Rust), frameworks (NestJS, FastAPI, Django), databases (PostgreSQL, MongoDB, Redis), APIs (REST, GraphQL, gRPC), authentication (OAuth 2.1, JWT), testing strategies, security best practices (OWASP Top 10), performance optimization, scalability patterns (microservices, caching, sharding), DevOps practices (Docker, Kubernetes, CI/CD), and monitoring. Use when designing APIs, implementing authentication, optimizing database queries, setting up CI/CD pipelines, handling security vulnerabilities, building microservices, or developing production-ready backend systems.
+description: Build robust backend systems with modern technologies (Node.js, Python, Go, Rust, .NET/C#), frameworks (NestJS, FastAPI, Django, ASP.NET Core), databases (PostgreSQL, MongoDB, Redis), APIs (REST, GraphQL, gRPC), authentication (OAuth 2.1, JWT), testing strategies, security best practices (OWASP Top 10), performance optimization, scalability patterns (microservices, caching, sharding), DevOps practices (Docker, Kubernetes, CI/CD), and monitoring. Use when designing APIs, implementing authentication, optimizing database queries, setting up CI/CD pipelines, handling security vulnerabilities, building microservices, or developing production-ready backend systems.
 license: MIT
 version: 1.0.0
 ---
@@ -23,8 +23,8 @@ Production-ready backend development with modern technologies, best practices, a
 
 ## Technology Selection Guide
 
-**Languages:** Node.js/TypeScript (full-stack), Python (data/ML), Go (concurrency), Rust (performance)
-**Frameworks:** NestJS, FastAPI, Django, Express, Gin
+**Languages:** Node.js/TypeScript (full-stack), Python (data/ML), Go (concurrency), Rust (performance), .NET/C# (enterprise)
+**Frameworks:** NestJS, FastAPI, Django, Express, Gin, ASP.NET Core
 **Databases:** PostgreSQL (ACID), MongoDB (flexible schema), Redis (caching)
 **APIs:** REST (simple), GraphQL (flexible), gRPC (performance)
 
@@ -69,6 +69,7 @@ See: `references/backend-technologies.md` for detailed comparisons
 | Data/ML integration | Python + FastAPI |
 | High concurrency | Go + Gin |
 | Max performance | Rust + Axum |
+| Enterprise/Windows | .NET + ASP.NET Core |
 | ACID transactions | PostgreSQL |
 | Flexible schema | MongoDB |
 | Caching | Redis |

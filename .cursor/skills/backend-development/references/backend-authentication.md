@@ -98,6 +98,76 @@ const decoded = jwt.verify(token, process.env.JWT_PUBLIC_KEY, {
 });
 ```
 
+### Implementation (.NET/C# with ASP.NET Core)
+
+```csharp
+// Program.cs - JWT Configuration
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+        };
+    });
+
+// Generate JWT Token
+public class TokenService
+{
+    private readonly IConfiguration _configuration;
+
+    public TokenService(IConfiguration configuration)
+    {
+        _configuration = configuration;
+    }
+
+    public string GenerateToken(User user)
+    {
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.Id),
+            new Claim(ClaimTypes.Email, user.Email),
+            new Claim(ClaimTypes.Role, string.Join(",", user.Roles))
+        };
+
+        var key = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var token = new JwtSecurityToken(
+            issuer: _configuration["Jwt:Issuer"],
+            audience: _configuration["Jwt:Audience"],
+            claims: claims,
+            expires: DateTime.UtcNow.AddMinutes(15),
+            signingCredentials: creds);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+}
+
+// Protected endpoint
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class UsersController : ControllerBase
+{
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetUser(string id)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        // ... implementation
+        return Ok(user);
+    }
+}
+```
+
 ## Role-Based Access Control (RBAC)
 
 ### RBAC Model
@@ -141,6 +211,53 @@ export class RolesGuard implements CanActivate {
 @Roles(Role.ADMIN, Role.EDITOR)
 async createPost(@Body() createPostDto: CreatePostDto) {
   return this.postsService.create(createPostDto);
+}
+```
+
+### Implementation (.NET/C# with ASP.NET Core)
+
+```csharp
+// Role-based authorization with policies
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
+    options.AddPolicy("EditorOrAdmin", policy => 
+        policy.RequireRole("Admin", "Editor"));
+});
+
+// Custom authorization attribute
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
+public class RequireRolesAttribute : AuthorizeAttribute
+{
+    public RequireRolesAttribute(params string[] roles)
+    {
+        Roles = string.Join(",", roles);
+    }
+}
+
+// Usage in controller
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class PostsController : ControllerBase
+{
+    [HttpPost]
+    [Authorize(Roles = "Admin,Editor")] // Or use [RequireRoles("Admin", "Editor")]
+    public async Task<IActionResult> CreatePost(CreatePostDto dto)
+    {
+        // Only Admin or Editor can create posts
+        var post = await _postsService.CreateAsync(dto);
+        return CreatedAtAction(nameof(GetPost), new { id = post.Id }, post);
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> DeletePost(string id)
+    {
+        // Only Admin can delete posts
+        await _postsService.DeleteAsync(id);
+        return NoContent();
+    }
 }
 ```
 

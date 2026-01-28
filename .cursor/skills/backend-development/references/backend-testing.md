@@ -35,6 +35,12 @@ Comprehensive testing approaches, frameworks, and quality assurance practices (2
 - **testing** - Built-in, table-driven tests
 - **testify** - Assertions and mocking
 
+**.NET/C#:**
+- **xUnit** - Most popular, modern, extensible
+- **NUnit** - Mature, feature-rich
+- **MSTest** - Microsoft's built-in framework
+- **Moq** - Popular mocking library
+
 ### Best Practices
 
 ```typescript
@@ -81,6 +87,86 @@ it('should send welcome email after user creation', async () => {
 
   expect(emailService.sendWelcomeEmail).toHaveBeenCalledWith('test@example.com');
 });
+```
+
+### Best Practices (.NET/C# with xUnit)
+
+```csharp
+public class UserServiceTests
+{
+    private readonly Mock<IUserRepository> _mockRepository;
+    private readonly Mock<IEmailService> _mockEmailService;
+    private readonly UserService _userService;
+
+    public UserServiceTests()
+    {
+        _mockRepository = new Mock<IUserRepository>();
+        _mockEmailService = new Mock<IEmailService>();
+        _userService = new UserService(_mockRepository.Object, _mockEmailService.Object);
+    }
+
+    [Fact]
+    public async Task CreateUser_WithValidData_ReturnsUser()
+    {
+        // Arrange
+        var userData = new CreateUserDto 
+        { 
+            Email = "test@example.com", 
+            Name = "Test User" 
+        };
+        var expectedUser = new User { Id = "123", Email = userData.Email };
+
+        _mockRepository
+            .Setup(r => r.CreateAsync(It.IsAny<User>()))
+            .ReturnsAsync(expectedUser);
+
+        // Act
+        var result = await _userService.CreateUserAsync(userData);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(userData.Email, result.Email);
+        _mockRepository.Verify(r => r.CreateAsync(It.IsAny<User>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateUser_WithDuplicateEmail_ThrowsException()
+    {
+        // Arrange
+        var userData = new CreateUserDto { Email = "existing@example.com" };
+        _mockRepository
+            .Setup(r => r.GetByEmailAsync(userData.Email))
+            .ReturnsAsync(new User { Email = userData.Email });
+
+        // Act & Assert
+        await Assert.ThrowsAsync<DuplicateEmailException>(
+            () => _userService.CreateUserAsync(userData));
+    }
+
+    [Fact]
+    public async Task CreateUser_HashesPasswordBeforeStoring()
+    {
+        // Arrange
+        var userData = new CreateUserDto 
+        { 
+            Email = "test@example.com", 
+            Password = "plain123" 
+        };
+        User capturedUser = null;
+        _mockRepository
+            .Setup(r => r.CreateAsync(It.IsAny<User>()))
+            .Callback<User>(u => capturedUser = u)
+            .ReturnsAsync(new User { Id = "123" });
+
+        // Act
+        await _userService.CreateUserAsync(userData);
+
+        // Assert
+        Assert.NotNull(capturedUser);
+        Assert.NotEqual("plain123", capturedUser.Password);
+        Assert.True(BCrypt.Net.BCrypt.Verify("plain123", capturedUser.Password));
+    }
+}
 ```
 
 ## Integration Testing
@@ -130,6 +216,118 @@ describe('POST /api/users', () => {
       });
   });
 });
+```
+
+### API Integration Tests (.NET/C# with xUnit)
+
+```csharp
+public class UsersControllerIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
+{
+    private readonly WebApplicationFactory<Program> _factory;
+    private readonly HttpClient _client;
+
+    public UsersControllerIntegrationTests(WebApplicationFactory<Program> factory)
+    {
+        _factory = factory;
+        _client = _factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task POST_Users_WithValidData_Returns201()
+    {
+        // Arrange
+        var userData = new
+        {
+            email = "test@example.com",
+            name = "Test User"
+        };
+        var content = new StringContent(
+            JsonSerializer.Serialize(userData),
+            Encoding.UTF8,
+            "application/json");
+
+        // Act
+        var response = await _client.PostAsync("/api/users", content);
+
+        // Assert
+        response.EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        
+        var responseBody = await response.Content.ReadAsStringAsync();
+        var user = JsonSerializer.Deserialize<User>(responseBody, new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        });
+        
+        Assert.NotNull(user);
+        Assert.Equal(userData.email, user.Email);
+        Assert.NotNull(user.Id);
+    }
+
+    [Fact]
+    public async Task POST_Users_WithInvalidEmail_Returns400()
+    {
+        // Arrange
+        var userData = new { email = "invalid-email", name = "Test" };
+        var content = new StringContent(
+            JsonSerializer.Serialize(userData),
+            Encoding.UTF8,
+            "application/json");
+
+        // Act
+        var response = await _client.PostAsync("/api/users", content);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        
+        var errorBody = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Invalid email format", errorBody);
+    }
+}
+
+// Using TestContainers for .NET
+public class DatabaseIntegrationTests : IAsyncLifetime
+{
+    private PostgreSQLContainer? _container;
+    private string? _connectionString;
+
+    public async Task InitializeAsync()
+    {
+        _container = new PostgreSQLBuilder()
+            .WithImage("postgres:15")
+            .WithPassword("test")
+            .Build();
+        
+        await _container.StartAsync();
+        _connectionString = _container.GetConnectionString();
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_container != null)
+        {
+            await _container.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task UserRepository_SavesUserToDatabase()
+    {
+        // Arrange
+        using var context = new ApplicationDbContext(_connectionString!);
+        var repository = new UserRepository(context);
+        var user = new User { Email = "test@example.com", Name = "Test" };
+
+        // Act
+        var savedUser = await repository.CreateAsync(user);
+
+        // Assert
+        Assert.NotNull(savedUser.Id);
+        var retrieved = await repository.GetByIdAsync(savedUser.Id);
+        Assert.NotNull(retrieved);
+        Assert.Equal(user.Email, retrieved.Email);
+    }
+}
 ```
 
 ### Database Testing with TestContainers

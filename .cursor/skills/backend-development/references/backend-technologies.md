@@ -69,6 +69,35 @@ Core technologies, frameworks, databases, and message queues for modern backend 
 
 **When to Choose:** Maximum performance needed, memory safety critical, low-level control required
 
+### .NET/C#
+**Market Position:** Enterprise standard, cross-platform (Windows, Linux, macOS), 2nd most popular backend framework
+
+**Best For:**
+- Enterprise applications and large-scale systems
+- Windows ecosystem integration
+- Cross-platform backend services
+- High-performance APIs with strong typing
+- Microservices architectures
+- Real-time applications (SignalR)
+
+**Popular Frameworks:**
+- **ASP.NET Core** - Modern, cross-platform, high-performance web framework
+- **Minimal APIs** - Lightweight, fast, simple HTTP APIs
+- **gRPC** - High-performance RPC framework (built-in)
+- **SignalR** - Real-time web functionality (WebSockets, Server-Sent Events)
+
+**Key Features:**
+- Cross-platform (.NET runs on Windows, Linux, macOS)
+- High performance (comparable to Go, faster than Node.js)
+- Strong typing with C# (reduces runtime errors)
+- Built-in dependency injection
+- Entity Framework Core (powerful ORM)
+- Native gRPC support
+- Excellent tooling (Visual Studio, Rider, VS Code)
+- Strong Microsoft ecosystem integration (Azure, SQL Server)
+
+**When to Choose:** Enterprise applications, Windows/Linux deployment, strong typing preferred, Microsoft ecosystem, high-performance APIs needed
+
 ## Databases
 
 ### Relational (SQL)
@@ -154,6 +183,13 @@ Core technologies, frameworks, databases, and message queues for modern backend 
 - Supports Active Record + Data Mapper
 - Best for: Complex enterprise apps
 
+**Entity Framework Core** (.NET/C#)
+- Microsoft's official ORM
+- Code-first and database-first approaches
+- LINQ query syntax
+- Migrations and change tracking
+- Best for: .NET applications, enterprise apps
+
 **SQLAlchemy** (Python)
 - Industry standard Python ORM
 - Powerful query builder
@@ -213,18 +249,28 @@ Core technologies, frameworks, databases, and message queues for modern backend 
 | Django | Moderate | Batteries-included | Full-featured apps |
 | Flask | Moderate | Minimal | Microservices, simple APIs |
 
+### .NET Frameworks
+
+| Framework | Performance | Features | Use Case |
+|-----------|------------|----------|----------|
+| ASP.NET Core | High | Cross-platform, modern | Enterprise apps, APIs |
+| Minimal APIs | High | Lightweight, simple | Microservices, simple APIs |
+| gRPC | Very High | RPC, streaming | Internal services, high-performance |
+
 ## Technology Selection Flowchart
 
 ```
 Start → Need real-time features?
-       → Yes → Node.js + Socket.io
+       → Yes → Node.js + Socket.io OR .NET + SignalR
        → No → Need ML/AI integration?
               → Yes → Python + FastAPI
-              → No → Need maximum performance?
-                     → Yes → Rust + Axum
-                     → No → Need high concurrency?
-                            → Yes → Go + Gin
-                            → No → Node.js + NestJS (safe default)
+              → No → Enterprise/Windows ecosystem?
+                     → Yes → .NET + ASP.NET Core
+                     → No → Need maximum performance?
+                            → Yes → Rust + Axum
+                            → No → Need high concurrency?
+                                   → Yes → Go + Gin
+                                   → No → Node.js + NestJS (safe default)
 
 Database Selection:
 ACID needed? → Yes → PostgreSQL
@@ -250,6 +296,7 @@ Millions msg/sec? → Yes → Kafka
 
 - **NestJS:** https://nestjs.com
 - **FastAPI:** https://fastapi.tiangolo.com
+- **ASP.NET Core:** https://learn.microsoft.com/aspnet/core
 - **PostgreSQL:** https://www.postgresql.org/docs/
 - **MongoDB:** https://www.mongodb.com/docs/
 - **Redis:** https://redis.io/docs/
